@@ -1,28 +1,47 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import { isAxiosError } from "axios";
-import { createBackendClient, forwardSetCookies } from "@/app/api/api";
+import { api } from "@/app/api/api";
 
-export async function POST(request: NextRequest) {
+export const dynamic = "force-dynamic";
+
+function clearAuthCookies(response: NextResponse) {
+  response.cookies.delete("accessToken");
+  response.cookies.delete("refreshToken");
+}
+
+export async function POST() {
   try {
-    const client = createBackendClient(request.headers.get("cookie"));
-    const backendRes = await client.post("/auth/logout");
+    const cookieStore = await cookies();
+    const cookieHeader = cookieStore.toString();
+
+    const backendRes = await api.post(
+      "/auth/logout",
+      {},
+      {
+        headers: cookieHeader ? { Cookie: cookieHeader } : {},
+      },
+    );
 
     const res = NextResponse.json(backendRes.data ?? { success: true }, {
       status: backendRes.status,
     });
-    forwardSetCookies(backendRes.headers as Record<string, unknown>, res);
-    res.cookies.delete("accessToken");
-    res.cookies.delete("refreshToken");
+    clearAuthCookies(res);
     return res;
   } catch (error) {
+    console.error("Error during logout:", error);
     if (isAxiosError(error) && error.response) {
       const res = NextResponse.json(error.response.data, {
         status: error.response.status,
       });
-      res.cookies.delete("accessToken");
-      res.cookies.delete("refreshToken");
+      clearAuthCookies(res);
       return res;
     }
-    return NextResponse.json({ message: "Logout failed" }, { status: 500 });
+    const res = NextResponse.json(
+      { error: "Logout failed", message: "Logout failed" },
+      { status: 500 },
+    );
+    clearAuthCookies(res);
+    return res;
   }
 }

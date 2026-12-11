@@ -1,26 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAxiosError } from "axios";
-import { createBackendClient, forwardSetCookies } from "@/app/api/api";
+import { api, getAuthHeaders } from "@/app/api/api";
 
-export async function GET(request: NextRequest) {
+export const dynamic = "force-dynamic";
+
+export async function GET() {
   try {
-    const client = createBackendClient(request.headers.get("cookie"));
-    const backendRes = await client.get("/users/me");
+    const headers = await getAuthHeaders();
+    const backendRes = await api.get("/users/me", { headers });
 
-    const res = NextResponse.json(backendRes.data, {
+    return NextResponse.json(backendRes.data, {
       status: backendRes.status,
     });
-    forwardSetCookies(backendRes.headers as Record<string, unknown>, res);
-    return res;
   } catch (error) {
+    console.error("Error fetching current user:", error);
     if (isAxiosError(error) && error.response) {
       return NextResponse.json(error.response.data, {
         status: error.response.status,
       });
     }
     return NextResponse.json(
-      { message: "Failed to fetch user" },
-      { status: 500 }
+      { error: "Failed to fetch user", message: "Failed to fetch user" },
+      { status: 500 },
     );
   }
 }
@@ -28,23 +29,22 @@ export async function GET(request: NextRequest) {
 export async function PATCH(request: NextRequest) {
   try {
     const body = await request.json();
-    const client = createBackendClient(request.headers.get("cookie"));
-    const backendRes = await client.patch("/users/me", body);
+    const headers = await getAuthHeaders();
+    const backendRes = await api.patch("/users/me", body, { headers });
 
-    const res = NextResponse.json(backendRes.data, {
+    return NextResponse.json(backendRes.data, {
       status: backendRes.status,
     });
-    forwardSetCookies(backendRes.headers as Record<string, unknown>, res);
-    return res;
   } catch (error) {
+    console.error("Error updating current user:", error);
     if (isAxiosError(error) && error.response) {
       return NextResponse.json(error.response.data, {
         status: error.response.status,
       });
     }
     return NextResponse.json(
-      { message: "Failed to update user" },
-      { status: 500 }
+      { error: "Failed to update user", message: "Failed to update user" },
+      { status: 500 },
     );
   }
 }

@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import type { AxiosResponse } from "axios";
 import { api } from "./api";
 import type { FetchNotesParams, FetchNotesResponse } from "./clientApi";
 import type { Note } from "@/types/note";
@@ -58,12 +59,11 @@ export const getMe = async (): Promise<User> => {
   return data;
 };
 
-export const checkSession = async (): Promise<User | null> => {
+export const checkSession = async (): Promise<AxiosResponse<User | null>> => {
   const cookieHeader = await getCookieHeader();
-  const { data } = await api.get<User | null>("/auth/session", {
+  return api.get<User | null>("/auth/session", {
     headers: {
       Cookie: cookieHeader,
     },
   });
-  return data ?? null;
 };
