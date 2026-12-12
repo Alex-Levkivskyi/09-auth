@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { cookies } from "next/headers";
+import { parseSetCookie } from "cookie";
 import { checkSession } from "@/lib/api/serverApi";
 
 const privateRoutes = ["/profile", "/notes"];
@@ -20,18 +22,15 @@ const applySetCookies = (
     : [setCookieHeader];
 
   for (const rawCookie of cookiesList) {
-    const firstPart = rawCookie.split(";")[0]?.trim();
-    if (!firstPart) continue;
-    const eqIndex = firstPart.indexOf("=");
-    if (eqIndex <= 0) continue;
-
-    const name = firstPart.slice(0, eqIndex);
-    const value = firstPart.slice(eqIndex + 1);
-    response.cookies.set(name, value, {
-      path: "/",
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
+    const parsed = parseSetCookie(rawCookie);
+    if (!parsed.name || parsed.value === undefined) continue;
+    response.cookies.set(parsed.name, parsed.value, {
+      expires: parsed.expires,
+      path: parsed.path,
+      maxAge: parsed.maxAge,
+      httpOnly: parsed.httpOnly,
+      secure: parsed.secure,
+      sameSite: parsed.sameSite,
     });
   }
 };
@@ -46,8 +45,9 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  const accessToken = request.cookies.get("accessToken")?.value;
-  const refreshToken = request.cookies.get("refreshToken")?.value;
+  const cookieStore = await cookies();
+  const accessToken = cookieStore.get("accessToken")?.value;
+  const refreshToken = cookieStore.get("refreshToken")?.value;
 
   let isAuthenticated = Boolean(accessToken);
   let setCookieFromSession: string | string[] | undefined;

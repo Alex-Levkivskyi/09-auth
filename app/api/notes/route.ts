@@ -10,7 +10,7 @@ export async function GET(request: NextRequest) {
     const search = request.nextUrl.searchParams.get("search") ?? "";
     const page = Number(request.nextUrl.searchParams.get("page") ?? 1);
     const rawTag = request.nextUrl.searchParams.get("tag") ?? "";
-    const tag = rawTag.toLowerCase() === "all" ? "" : rawTag;
+    const tag = rawTag === "all" ? "" : rawTag;
 
     const res = await api("/notes", {
       params: {
@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
       logErrorResponse(error.response?.data);
       return NextResponse.json(
         { error: error.message, response: error.response?.data },
-        { status: error.status ?? error.response?.status ?? 500 },
+        { status: error.status },
       );
     }
     logErrorResponse({ message: (error as Error).message });
@@ -59,7 +59,7 @@ export async function POST(request: NextRequest) {
       logErrorResponse(error.response?.data);
       return NextResponse.json(
         { error: error.message, response: error.response?.data },
-        { status: error.status ?? error.response?.status ?? 500 },
+        { status: error.status },
       );
     }
     logErrorResponse({ message: (error as Error).message });

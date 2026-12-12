@@ -25,7 +25,7 @@ export async function GET(request: NextRequest, { params }: Props) {
       logErrorResponse(error.response?.data);
       return NextResponse.json(
         { error: error.message, response: error.response?.data },
-        { status: error.status ?? error.response?.status ?? 500 },
+        { status: error.status },
       );
     }
     logErrorResponse({ message: (error as Error).message });
@@ -54,7 +54,7 @@ export async function PATCH(request: NextRequest, { params }: Props) {
       logErrorResponse(error.response?.data);
       return NextResponse.json(
         { error: error.message, response: error.response?.data },
-        { status: error.status ?? error.response?.status ?? 500 },
+        { status: error.status },
       );
     }
     logErrorResponse({ message: (error as Error).message });
@@ -82,7 +82,7 @@ export async function DELETE(request: NextRequest, { params }: Props) {
       logErrorResponse(error.response?.data);
       return NextResponse.json(
         { error: error.message, response: error.response?.data },
-        { status: error.status ?? error.response?.status ?? 500 },
+        { status: error.status },
       );
     }
     logErrorResponse({ message: (error as Error).message });
