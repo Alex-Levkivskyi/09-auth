@@ -27,16 +27,7 @@ export async function GET() {
         const cookieArray = Array.isArray(setCookie) ? setCookie : [setCookie];
         for (const cookieStr of cookieArray) {
           const parsed = parseSetCookie(cookieStr);
-          if (!parsed.name || parsed.value === undefined) continue;
-          const options = {
-            expires: parsed.expires,
-            path: parsed.path,
-            maxAge: parsed.maxAge,
-            httpOnly: parsed.httpOnly,
-            secure: parsed.secure,
-            sameSite: parsed.sameSite,
-          };
-          cookieStore.set(parsed.name, parsed.value, options);
+          cookieStore.set(parsed.name, parsed.value ?? "", parsed);
         }
 
         return NextResponse.json({ success: true }, { status: 200 });
