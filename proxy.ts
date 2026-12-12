@@ -49,21 +49,27 @@ export async function proxy(request: NextRequest) {
   const accessToken = request.cookies.get("accessToken")?.value;
   const refreshToken = request.cookies.get("refreshToken")?.value;
 
-  let isAuthenticated = false;
+  let isAuthenticated = Boolean(accessToken);
   let setCookieFromSession: string | string[] | undefined;
 
-  if (accessToken || refreshToken) {
+  if (!accessToken && refreshToken) {
     try {
       const sessionResponse = await checkSession();
-      isAuthenticated = Boolean(sessionResponse.data);
       setCookieFromSession = sessionResponse.headers?.["set-cookie"];
+      const data = sessionResponse.data as { success?: boolean } | null;
+      isAuthenticated =
+        typeof data === "object" && data !== null && "success" in data
+          ? Boolean(data.success)
+          : Boolean(data);
     } catch {
       isAuthenticated = false;
     }
   }
 
   if (isPrivateRoute && !isAuthenticated) {
-    return NextResponse.redirect(new URL("/sign-in", request.url));
+    const res = NextResponse.redirect(new URL("/sign-in", request.url));
+    applySetCookies(setCookieFromSession, res);
+    return res;
   }
 
   if (isPublicRoute && isAuthenticated) {

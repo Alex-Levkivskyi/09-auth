@@ -1,26 +1,33 @@
 import { NextRequest, NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import { isAxiosError } from "axios";
-import { api, getAuthHeaders } from "@/app/api/api";
+import { api } from "../../api";
+import { logErrorResponse } from "../../_utils/utils";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    const headers = await getAuthHeaders();
-    const backendRes = await api.get("/users/me", { headers });
+    const cookieStore = await cookies();
 
-    return NextResponse.json(backendRes.data, {
-      status: backendRes.status,
+    const res = await api.get("/users/me", {
+      headers: {
+        Cookie: cookieStore.toString(),
+      },
     });
+
+    return NextResponse.json(res.data, { status: res.status });
   } catch (error) {
-    console.error("Error fetching current user:", error);
-    if (isAxiosError(error) && error.response) {
-      return NextResponse.json(error.response.data, {
-        status: error.response.status,
-      });
+    if (isAxiosError(error)) {
+      logErrorResponse(error.response?.data);
+      return NextResponse.json(
+        { error: error.message, response: error.response?.data },
+        { status: error.status ?? error.response?.status ?? 500 },
+      );
     }
+    logErrorResponse({ message: (error as Error).message });
     return NextResponse.json(
-      { error: "Failed to fetch user", message: "Failed to fetch user" },
+      { error: "Internal Server Error" },
       { status: 500 },
     );
   }
@@ -28,22 +35,27 @@ export async function GET() {
 
 export async function PATCH(request: NextRequest) {
   try {
+    const cookieStore = await cookies();
     const body = await request.json();
-    const headers = await getAuthHeaders();
-    const backendRes = await api.patch("/users/me", body, { headers });
 
-    return NextResponse.json(backendRes.data, {
-      status: backendRes.status,
+    const res = await api.patch("/users/me", body, {
+      headers: {
+        Cookie: cookieStore.toString(),
+      },
     });
+
+    return NextResponse.json(res.data, { status: res.status });
   } catch (error) {
-    console.error("Error updating current user:", error);
-    if (isAxiosError(error) && error.response) {
-      return NextResponse.json(error.response.data, {
-        status: error.response.status,
-      });
+    if (isAxiosError(error)) {
+      logErrorResponse(error.response?.data);
+      return NextResponse.json(
+        { error: error.message, response: error.response?.data },
+        { status: error.status ?? error.response?.status ?? 500 },
+      );
     }
+    logErrorResponse({ message: (error as Error).message });
     return NextResponse.json(
-      { error: "Failed to update user", message: "Failed to update user" },
+      { error: "Internal Server Error" },
       { status: 500 },
     );
   }

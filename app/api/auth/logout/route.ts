@@ -1,47 +1,41 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { isAxiosError } from "axios";
-import { api } from "@/app/api/api";
-
-export const dynamic = "force-dynamic";
-
-function clearAuthCookies(response: NextResponse) {
-  response.cookies.delete("accessToken");
-  response.cookies.delete("refreshToken");
-}
+import { api } from "../../api";
+import { logErrorResponse } from "../../_utils/utils";
 
 export async function POST() {
   try {
     const cookieStore = await cookies();
-    const cookieHeader = cookieStore.toString();
 
-    const backendRes = await api.post(
-      "/auth/logout",
-      {},
-      {
-        headers: cookieHeader ? { Cookie: cookieHeader } : {},
+    const accessToken = cookieStore.get("accessToken")?.value;
+    const refreshToken = cookieStore.get("refreshToken")?.value;
+
+    await api.post("/auth/logout", null, {
+      headers: {
+        Cookie: `accessToken=${accessToken}; refreshToken=${refreshToken}`,
       },
-    );
-
-    const res = NextResponse.json(backendRes.data ?? { success: true }, {
-      status: backendRes.status,
     });
-    clearAuthCookies(res);
-    return res;
+
+    cookieStore.delete("accessToken");
+    cookieStore.delete("refreshToken");
+
+    return NextResponse.json(
+      { message: "Logged out successfully" },
+      { status: 200 },
+    );
   } catch (error) {
-    console.error("Error during logout:", error);
-    if (isAxiosError(error) && error.response) {
-      const res = NextResponse.json(error.response.data, {
-        status: error.response.status,
-      });
-      clearAuthCookies(res);
-      return res;
+    if (isAxiosError(error)) {
+      logErrorResponse(error.response?.data);
+      return NextResponse.json(
+        { error: error.message, response: error.response?.data },
+        { status: error.status ?? error.response?.status ?? 500 },
+      );
     }
-    const res = NextResponse.json(
-      { error: "Logout failed", message: "Logout failed" },
+    logErrorResponse({ message: (error as Error).message });
+    return NextResponse.json(
+      { error: "Internal Server Error" },
       { status: 500 },
     );
-    clearAuthCookies(res);
-    return res;
   }
 }

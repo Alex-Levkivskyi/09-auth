@@ -1,78 +1,93 @@
 import { NextRequest, NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import { isAxiosError } from "axios";
-import { api, getAuthHeaders } from "@/app/api/api";
+import { api } from "../../api";
+import { logErrorResponse } from "../../_utils/utils";
 
-export const dynamic = "force-dynamic";
-
-type RouteContext = {
+type Props = {
   params: Promise<{ id: string }>;
 };
 
-export async function GET(_request: NextRequest, context: RouteContext) {
+export async function GET(request: NextRequest, { params }: Props) {
   try {
-    const { id } = await context.params;
-    const headers = await getAuthHeaders();
-    const backendRes = await api.get(`/notes/${id}`, { headers });
+    const cookieStore = await cookies();
+    const { id } = await params;
 
-    return NextResponse.json(backendRes.data, {
-      status: backendRes.status,
+    const res = await api(`/notes/${id}`, {
+      headers: {
+        Cookie: cookieStore.toString(),
+      },
     });
+
+    return NextResponse.json(res.data, { status: res.status });
   } catch (error) {
-    console.error("Error fetching note by id:", error);
-    if (isAxiosError(error) && error.response) {
-      return NextResponse.json(error.response.data, {
-        status: error.response.status,
-      });
+    if (isAxiosError(error)) {
+      logErrorResponse(error.response?.data);
+      return NextResponse.json(
+        { error: error.message, response: error.response?.data },
+        { status: error.status ?? error.response?.status ?? 500 },
+      );
     }
+    logErrorResponse({ message: (error as Error).message });
     return NextResponse.json(
-      { error: "Failed to fetch note", message: "Failed to fetch note" },
+      { error: "Internal Server Error" },
       { status: 500 },
     );
   }
 }
 
-export async function PATCH(request: NextRequest, context: RouteContext) {
+export async function PATCH(request: NextRequest, { params }: Props) {
   try {
-    const { id } = await context.params;
+    const cookieStore = await cookies();
+    const { id } = await params;
     const body = await request.json();
-    const headers = await getAuthHeaders();
-    const backendRes = await api.patch(`/notes/${id}`, body, { headers });
 
-    return NextResponse.json(backendRes.data, {
-      status: backendRes.status,
+    const res = await api.patch(`/notes/${id}`, body, {
+      headers: {
+        Cookie: cookieStore.toString(),
+      },
     });
+
+    return NextResponse.json(res.data, { status: res.status });
   } catch (error) {
-    console.error("Error updating note by id:", error);
-    if (isAxiosError(error) && error.response) {
-      return NextResponse.json(error.response.data, {
-        status: error.response.status,
-      });
+    if (isAxiosError(error)) {
+      logErrorResponse(error.response?.data);
+      return NextResponse.json(
+        { error: error.message, response: error.response?.data },
+        { status: error.status ?? error.response?.status ?? 500 },
+      );
     }
+    logErrorResponse({ message: (error as Error).message });
     return NextResponse.json(
-      { error: "Failed to update note", message: "Failed to update note" },
+      { error: "Internal Server Error" },
       { status: 500 },
     );
   }
 }
 
-export async function DELETE(_request: NextRequest, context: RouteContext) {
+export async function DELETE(request: NextRequest, { params }: Props) {
   try {
-    const { id } = await context.params;
-    const headers = await getAuthHeaders();
-    const backendRes = await api.delete(`/notes/${id}`, { headers });
+    const cookieStore = await cookies();
+    const { id } = await params;
 
-    return NextResponse.json(backendRes.data, {
-      status: backendRes.status,
+    const res = await api.delete(`/notes/${id}`, {
+      headers: {
+        Cookie: cookieStore.toString(),
+      },
     });
+
+    return NextResponse.json(res.data, { status: res.status });
   } catch (error) {
-    console.error("Error deleting note by id:", error);
-    if (isAxiosError(error) && error.response) {
-      return NextResponse.json(error.response.data, {
-        status: error.response.status,
-      });
+    if (isAxiosError(error)) {
+      logErrorResponse(error.response?.data);
+      return NextResponse.json(
+        { error: error.message, response: error.response?.data },
+        { status: error.status ?? error.response?.status ?? 500 },
+      );
     }
+    logErrorResponse({ message: (error as Error).message });
     return NextResponse.json(
-      { error: "Failed to delete note", message: "Failed to delete note" },
+      { error: "Internal Server Error" },
       { status: 500 },
     );
   }

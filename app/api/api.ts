@@ -1,10 +1,6 @@
-import { cookies } from "next/headers";
-import { api } from "@/lib/api/api";
+import axios from "axios";
 
-export { api };
-
-export async function getAuthHeaders(): Promise<{ Cookie?: string }> {
-  const cookieStore = await cookies();
-  const cookieHeader = cookieStore.toString();
-  return cookieHeader ? { Cookie: cookieHeader } : {};
-}
+export const api = axios.create({
+  baseURL: "https://notehub-api.goit.study",
+  withCredentials: true,
+});
