@@ -16,7 +16,7 @@ export async function GET() {
     }
 
     if (refreshToken) {
-      const apiRes = await api.get("/auth/session", {
+      const apiRes = await api.get("auth/session", {
         headers: {
           Cookie: cookieStore.toString(),
         },
@@ -27,7 +27,9 @@ export async function GET() {
         const cookieArray = Array.isArray(setCookie) ? setCookie : [setCookie];
         for (const cookieStr of cookieArray) {
           const parsed = parseSetCookie(cookieStr);
-          cookieStore.set(parsed.name, parsed.value ?? "", parsed);
+          if (parsed.value) {
+            cookieStore.set(parsed.name, parsed.value, parsed);
+          }
         }
 
         return NextResponse.json({ success: true }, { status: 200 });
